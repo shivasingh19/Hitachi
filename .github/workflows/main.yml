@@ -1,0 +1,21 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.8' }
+      - run: unzip -o 'ItachiPhone*.zip'
+      - name: Build
+        shell: bash
+        run: gradle -p ItachiPhone assembleDebug --stacktrace 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with: { name: Itachi-APK, path: ItachiPhone/app/build/outputs/apk/debug/*.apk }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: build-error-log, path: build.log }
