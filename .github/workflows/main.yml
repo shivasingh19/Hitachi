@@ -16,20 +16,30 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Locate Android project & build Debug APK
+        run: |
+          if [ -f "./gradlew" ]; then
+            PROJECT_DIR="."
+          elif [ -f "./ItachiAndroid/gradlew" ]; then
+            PROJECT_DIR="./ItachiAndroid"
+          else
+            echo "ERROR: gradlew not found in repo root or ItachiAndroid/"
+            ls -la
+            exit 1
+          fi
+          echo "Using project directory: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+          echo "APK_DIR=$PROJECT_DIR/app/build/outputs/apk/debug" >> "$GITHUB_ENV"
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ItachiAndroid-Debug-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ env.APK_DIR }}/*.apk
